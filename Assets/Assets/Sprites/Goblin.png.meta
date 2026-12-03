@@ -155,7 +155,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 0
-        y: 0
+        y: 48
         width: 16
         height: 16
       alignment: 7
@@ -177,7 +177,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 16
-        y: 0
+        y: 48
         width: 16
         height: 16
       alignment: 7
@@ -199,7 +199,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 32
-        y: 0
+        y: 48
         width: 16
         height: 16
       alignment: 7
@@ -221,7 +221,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 48
-        y: 0
+        y: 48
         width: 16
         height: 16
       alignment: 7
@@ -242,8 +242,8 @@ TextureImporter:
       name: Goblin_4
       rect:
         serializedVersion: 2
-        x: 64
-        y: 0
+        x: 0
+        y: 32
         width: 16
         height: 16
       alignment: 7
@@ -264,8 +264,8 @@ TextureImporter:
       name: Goblin_5
       rect:
         serializedVersion: 2
-        x: 80
-        y: 0
+        x: 16
+        y: 32
         width: 16
         height: 16
       alignment: 7
@@ -286,8 +286,8 @@ TextureImporter:
       name: Goblin_6
       rect:
         serializedVersion: 2
-        x: 96
-        y: 0
+        x: 32
+        y: 32
         width: 16
         height: 16
       alignment: 7
@@ -308,8 +308,8 @@ TextureImporter:
       name: Goblin_7
       rect:
         serializedVersion: 2
-        x: 112
-        y: 0
+        x: 48
+        y: 32
         width: 16
         height: 16
       alignment: 7
@@ -330,8 +330,8 @@ TextureImporter:
       name: Goblin_8
       rect:
         serializedVersion: 2
-        x: 128
-        y: 0
+        x: 64
+        y: 32
         width: 16
         height: 16
       alignment: 7
@@ -352,8 +352,8 @@ TextureImporter:
       name: Goblin_9
       rect:
         serializedVersion: 2
-        x: 144
-        y: 0
+        x: 80
+        y: 32
         width: 16
         height: 16
       alignment: 7
@@ -374,8 +374,8 @@ TextureImporter:
       name: Goblin_10
       rect:
         serializedVersion: 2
-        x: 160
-        y: 0
+        x: 0
+        y: 16
         width: 16
         height: 16
       alignment: 7
@@ -396,8 +396,8 @@ TextureImporter:
       name: Goblin_11
       rect:
         serializedVersion: 2
-        x: 176
-        y: 0
+        x: 16
+        y: 16
         width: 16
         height: 16
       alignment: 7
@@ -418,8 +418,8 @@ TextureImporter:
       name: Goblin_12
       rect:
         serializedVersion: 2
-        x: 192
-        y: 0
+        x: 32
+        y: 16
         width: 16
         height: 16
       alignment: 7
@@ -440,7 +440,7 @@ TextureImporter:
       name: Goblin_13
       rect:
         serializedVersion: 2
-        x: 208
+        x: 0
         y: 0
         width: 16
         height: 16
@@ -462,7 +462,7 @@ TextureImporter:
       name: Goblin_14
       rect:
         serializedVersion: 2
-        x: 224
+        x: 16
         y: 0
         width: 16
         height: 16
@@ -484,7 +484,7 @@ TextureImporter:
       name: Goblin_15
       rect:
         serializedVersion: 2
-        x: 240
+        x: 32
         y: 0
         width: 16
         height: 16
@@ -506,7 +506,7 @@ TextureImporter:
       name: Goblin_16
       rect:
         serializedVersion: 2
-        x: 256
+        x: 48
         y: 0
         width: 16
         height: 16
@@ -520,28 +520,6 @@ TextureImporter:
       bones: []
       spriteID: 7a0cc8671c3ebe080800000000000000
       internalID: -9156974997270642521
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: Goblin_17
-      rect:
-        serializedVersion: 2
-        x: 272
-        y: 0
-        width: 16
-        height: 16
-      alignment: 7
-      pivot: {x: 0.5, y: 0}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: -1
-      bones: []
-      spriteID: 6a2bf78fee6035590800000000000000
-      internalID: -7686792515550203226
       vertices: []
       indices: 
       edges: []
@@ -560,7 +538,7 @@ TextureImporter:
     spriteCustomMetadata:
       entries:
       - key: SpriteEditor.SliceSettings
-        value: '{"sliceOnImport":false,"gridCellCount":{"x":18.0,"y":1.0},"gridSpriteSize":{"x":16.0,"y":16.0},"gridSpriteOffset":{"x":0.0,"y":0.0},"gridSpritePadding":{"x":0.0,"y":0.0},"pivot":{"x":0.5,"y":0.0},"pivotPixels":{"x":0.0,"y":0.0},"autoSlicingMethod":0,"spriteAlignment":7,"pivotUnitMode":0,"slicingType":2,"keepEmptyRects":false,"isAlternate":false}'
+        value: '{"sliceOnImport":false,"gridCellCount":{"x":6.0,"y":4.0},"gridSpriteSize":{"x":16.0,"y":16.0},"gridSpriteOffset":{"x":0.0,"y":0.0},"gridSpritePadding":{"x":0.0,"y":0.0},"pivot":{"x":0.5,"y":0.0},"pivotPixels":{"x":0.0,"y":0.0},"autoSlicingMethod":0,"spriteAlignment":7,"pivotUnitMode":0,"slicingType":2,"keepEmptyRects":false,"isAlternate":false}'
     nameFileIdTable:
       Goblin_0: 8749302817991680212
       Goblin_1: 4475375876111409798
@@ -571,7 +549,6 @@ TextureImporter:
       Goblin_14: -8114753838996246378
       Goblin_15: 1034063651283405445
       Goblin_16: -9156974997270642521
-      Goblin_17: -7686792515550203226
       Goblin_2: 3386398104049418772
       Goblin_3: 1053128917049471962
       Goblin_4: -6101537807208611024

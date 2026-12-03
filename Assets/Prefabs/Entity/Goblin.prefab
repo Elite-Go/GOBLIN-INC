@@ -149,6 +149,11 @@ MonoBehaviour:
     structure: {fileID: 0}
     resource: {fileID: 0}
   hand: {fileID: 8080325127133674771}
+  tools:
+  - {fileID: -2376758258213490438, guid: 98294f96edaa0b14499f8b6192a12e25, type: 3}
+  - {fileID: 2860006914309871096, guid: 98294f96edaa0b14499f8b6192a12e25, type: 3}
+  tool: {fileID: 7123163756445131032}
+  resource: {fileID: 9054985797559222263}
 --- !u!195 &2839430711464088553
 NavMeshAgent:
   m_ObjectHideFlags: 0

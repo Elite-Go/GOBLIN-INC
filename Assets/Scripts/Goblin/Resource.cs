@@ -8,12 +8,19 @@ public enum ResourceType
     Stone
 }
 
+public enum ToolType
+{
+    Axe,
+    Pickaxe
+}
+
 public class Resource : MonoBehaviour
 {
     private SpriteRenderer _renderer;
 
     public Sprite resourceSprite;
     public ResourceType type;
+    public ToolType toolType;
     public int amount;
     
     public float duration;

@@ -13,6 +13,9 @@ public class Goblin : MonoBehaviour
     private Animator _animator;
     [SerializeField] private Job job;
     [SerializeField] private GameObject hand;
+    [SerializeField] private Sprite[] tools;
+    [SerializeField] private SpriteRenderer tool;
+    [SerializeField] private SpriteRenderer resource;
     private Coroutine _jobRoutine;
     private bool _hasValidPath;
 
@@ -86,7 +89,8 @@ public class Goblin : MonoBehaviour
         _animator.SetBool(IsMoveId, false);
         _animator.SetBool(IsAttack1Id, true);
         hand.SetActive(true);
-
+        tool.sprite = job.resource.toolType == ToolType.Axe ? tools[0] : tools[1];
+        
         yield return job.resource.DoCollect(null);
         if (job == null) yield break;
 

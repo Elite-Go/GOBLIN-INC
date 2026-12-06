@@ -6,10 +6,8 @@
   <component name="ChangeListManager">
     <list default="true" id="6d22a44a-4a31-40ec-b429-d5882ff157f6" name="변경" comment="">
       <change beforePath="$PROJECT_DIR$/.idea/.idea.GOBLIN INC/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/.idea.GOBLIN INC/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/Assets/Assets/Sprites/Goblin.aseprite.meta" beforeDir="false" afterPath="$PROJECT_DIR$/Assets/Assets/Sprites/Goblin.aseprite.meta" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/Assets/Prefabs/Entity/Goblin.prefab" beforeDir="false" afterPath="$PROJECT_DIR$/Assets/Prefabs/Entity/Goblin.prefab" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/Assets/Scripts/Goblin/Goblin.cs" beforeDir="false" afterPath="$PROJECT_DIR$/Assets/Scripts/Goblin/Goblin.cs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/Assets/Scripts/Goblin/Resource.cs" beforeDir="false" afterPath="$PROJECT_DIR$/Assets/Scripts/Goblin/Resource.cs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Assets/Scenes/Asset_Test.unity" beforeDir="false" afterPath="$PROJECT_DIR$/Assets/Scenes/Asset_Test.unity" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/ProjectSettings/TagManager.asset" beforeDir="false" afterPath="$PROJECT_DIR$/ProjectSettings/TagManager.asset" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -114,6 +112,7 @@
       <workItem from="1795529743863" duration="1005000" />
       <workItem from="1795687844984" duration="6181000" />
       <workItem from="1795837310124" duration="5792000" />
+      <workItem from="1796532515151" duration="12036000" />
     </task>
     <servers />
   </component>

@@ -221,6 +221,119 @@ RectTransform:
   m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0, y: 0}
+--- !u!1 &465543507
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 465543511}
+  - component: {fileID: 465543510}
+  - component: {fileID: 465543509}
+  - component: {fileID: 465543508}
+  m_Layer: 0
+  m_Name: Quad
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 0
+--- !u!64 &465543508
+MeshCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 465543507}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 5
+  m_Convex: 0
+  m_CookingOptions: 30
+  m_Mesh: {fileID: 10210, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!23 &465543509
+MeshRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 465543507}
+  m_Enabled: 1
+  m_CastShadows: 1
+  m_ReceiveShadows: 1
+  m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
+  m_MotionVectors: 1
+  m_LightProbeUsage: 1
+  m_ReflectionProbeUsage: 1
+  m_RayTracingMode: 2
+  m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
+  m_RenderingLayerMask: 1
+  m_RendererPriority: 0
+  m_Materials:
+  - {fileID: 2100000, guid: 9452ae1262a74094f8a68013fbcd1834, type: 2}
+  m_StaticBatchInfo:
+    firstSubMesh: 0
+    subMeshCount: 0
+  m_StaticBatchRoot: {fileID: 0}
+  m_ProbeAnchor: {fileID: 0}
+  m_LightProbeVolumeOverride: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_ReceiveGI: 1
+  m_PreserveUVs: 0
+  m_IgnoreNormalsForChartDetection: 0
+  m_ImportantGI: 0
+  m_StitchLightmapSeams: 1
+  m_SelectedEditorRenderState: 3
+  m_MinimumChartSize: 4
+  m_AutoUVMaxDistance: 0.5
+  m_AutoUVMaxAngle: 89
+  m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 0
+  m_MaskInteraction: 0
+  m_AdditionalVertexStreams: {fileID: 0}
+--- !u!33 &465543510
+MeshFilter:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 465543507}
+  m_Mesh: {fileID: 10210, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!4 &465543511
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 465543507}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 360, y: 360, z: 18}
+  m_ConstrainProportionsScale: 1
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &838270159
 GameObject:
   m_ObjectHideFlags: 0
@@ -409,40 +522,40 @@ Tilemap:
       e00: 0
       e01: 0
       e02: 0
-      e03: -1.032532e+23
+      e03: -0.0000000010385008
       e10: 0
       e11: 0
       e12: 0
-      e13: 1.82e-43
+      e13: 1.71e-43
       e20: 0
       e21: 0
       e22: 1e-45
-      e23: -4.1164022e-16
+      e23: -0.0000057010184
       e30: 0
       e31: 0
       e32: 0
-      e33: 4.5914e-41
+      e33: 4.5912e-41
   - m_RefCount: 0
     m_Data:
-      e00: 1e-45
+      e00: -0.0000000010385932
       e01: 0
-      e02: -908197
-      e03: -4.0000076
-      e10: 1e-45
+      e02: -0.0000000010386039
+      e03: 8.81623e-39
+      e10: 1.71e-43
       e11: 0
-      e12: 3.05e-43
-      e13: 6.81e-43
-      e20: 6.1668585e-27
+      e12: 1.71e-43
+      e13: 8.69e-43
+      e20: -0.0000057010184
       e21: 0
-      e22: -4.134206e+19
-      e23: 1.3470398e-19
-      e30: 4.5911e-41
+      e22: -3.8063017e+19
+      e23: -1.078371e-26
+      e30: 4.5912e-41
       e31: 0
-      e32: 6.85e-43
-      e33: 6.82e-43
+      e32: 8.72e-43
+      e33: 8.69e-43
   m_TileColorArray:
   - m_RefCount: 0
-    m_Data: {r: -2.155006e+31, g: -2.155006e+31, b: -2.155006e+31, a: -2.155006e+31}
+    m_Data: {r: 1e-45, g: 1e-45, b: 1e-45, a: 1e-45}
   m_TileObjectToInstantiateArray: []
   m_AnimationFrameRate: 1
   m_Color: {r: 1, g: 1, b: 1, a: 1}
@@ -537,7 +650,7 @@ MonoBehaviour:
     serializedVersion: 2
     m_Bits: 128
   m_UseGeometry: 0
-  m_DefaultArea: 0
+  m_DefaultArea: 1
   m_IgnoreNavMeshAgent: 1
   m_IgnoreNavMeshObstacle: 1
   m_OverrideTileSize: 0
@@ -547,7 +660,7 @@ MonoBehaviour:
   m_BuildHeightMesh: 0
   m_MinRegionArea: 0
   m_HideEditorLogs: 0
-  m_NavMeshData: {fileID: 23800000, guid: c9b76be764618144ab4f8c9569d2f1af, type: 2}
+  m_NavMeshData: {fileID: 0}
 --- !u!4 &1408415970
 Transform:
   m_ObjectHideFlags: 0
@@ -829,7 +942,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 1650101037}
-  - component: {fileID: 1650101036}
+  - component: {fileID: 1650101038}
   m_Layer: 0
   m_Name: MapGenerator
   m_TagString: Untagged
@@ -837,33 +950,6 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!114 &1650101036
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1650101035}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: e2ad175d0be9ce84797af4b70ac50898, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::MapGenerator
-  seed: 0
-  randomizeSeedOnStart: 1
-  mapWidth: 120
-  mapHeight: 50
-  minIslandCount: 7
-  maxIslandCount: 10
-  minIslandRadius: 5
-  maxIslandRadius: 10
-  minIslandSpacing: 18
-  shapeNoiseStrength: 0.35
-  noiseScale: 0.12
-  targetTilemap: {fileID: 838270162}
-  groundRuleTile: {fileID: 11400000, guid: 40816fb75d2db9148905ee3542af32a4, type: 2}
-  navigationSurface: {fileID: 1408415969}
-  columnsPerFrame: 16
 --- !u!4 &1650101037
 Transform:
   m_ObjectHideFlags: 0
@@ -879,6 +965,61 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1650101038
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1650101035}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3010c63d9a9f82648a8a27edb1b93264, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ProceduralMapGenerator
+  width: 180
+  height: 120
+  cellSize: 1
+  seed: 10783687
+  randomizeSeedOnGenerate: 1
+  generateOnStart: 1
+  blockWidth: 2
+  blockHeight: 3
+  visualVerticalScale: 0.72
+  nodeCount: 14
+  minNodeDistance: 24
+  maxNodeDistance: 42
+  extraLoopChance: 0.2
+  edgeSafeMargin: 18
+  warpNoiseScale: 0.045
+  warpStrength: 14
+  detailNoiseScale: 0.14
+  detailNoiseStrength: 3.5
+  holeChance: 0
+  holeNoiseScale: 0.09
+  holeThreshold: 0.72
+  biomeProfiles:
+  - biomeType: 1
+    baseColor: {r: 0.58, g: 0.52, b: 0.26, a: 1}
+    edgeColor: {r: 0.15, g: 0.25, b: 0.12, a: 1}
+    radiusScale: 1.1
+    holeChance: 0.04
+  - biomeType: 2
+    baseColor: {r: 0.18, g: 0.24, b: 0.14, a: 1}
+    edgeColor: {r: 0.15, g: 0.25, b: 0.12, a: 1}
+    radiusScale: 1
+    holeChance: 0.14
+  - biomeType: 3
+    baseColor: {r: 0.26, g: 0.22, b: 0.18, a: 1}
+    edgeColor: {r: 0.15, g: 0.25, b: 0.12, a: 1}
+    radiusScale: 0.95
+    holeChance: 0.1
+  groundTilemap: {fileID: 838270162}
+  groundRuleTile: {fileID: 11400000, guid: 40816fb75d2db9148905ee3542af32a4, type: 2}
+  shoreRuleTile: {fileID: 11400000, guid: 40816fb75d2db9148905ee3542af32a4, type: 2}
+  previewQuadRenderer: {fileID: 465543509}
+  navigationSurface: {fileID: 1408415969}
+  bakeNavigationSurfaceOnComplete: 1
 --- !u!1 &1682710937
 GameObject:
   m_ObjectHideFlags: 0
@@ -968,3 +1109,4 @@ SceneRoots:
   - {fileID: 1614252671}
   - {fileID: 1650101037}
   - {fileID: 1408415970}
+  - {fileID: 465543511}

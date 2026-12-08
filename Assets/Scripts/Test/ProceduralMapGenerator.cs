@@ -1,22 +1,21 @@
 using System;
 using System.Collections.Generic;
-using System.Threading;
-using System.Threading.Tasks;
 using UnityEngine;
 using UnityEngine.Tilemaps;
 using NavMeshPlus.Components;
+using UnityEngine.UI;
 
 public class ProceduralMapGenerator : MonoBehaviour
 {
     [Header("Grid & Seed")]
-    [Min(24)] public int width = 120;
-    [Min(24)] public int height = 80;
+    [Min(24)] public int width = 100;
+    [Min(24)] public int height = 70;
     public float cellSize = 1f;
     public int seed = 20261207;
     public bool randomizeSeedOnGenerate = false;
     public bool generateOnStart = true;
 
-    [Header("Aspect & 2x3 Tile Block Rule")]
+    [Header("2x3 Tile Block Rule")]
     [Min(1)] public int blockWidth = 2;
     [Min(1)] public int blockHeight = 3;
     [Range(0.4f, 1.5f)] public float visualVerticalScale = 0.72f;
@@ -27,12 +26,13 @@ public class ProceduralMapGenerator : MonoBehaviour
     public float maxNodeDistance = 28f;
     [Range(0f, 0.5f)] public float extraLoopChance = 0.2f;
 
-    [Header("Organic Shaping & Edge Anti-Clip")]
-    [Min(4)] public int edgeSafeMargin = 18;
+    [Header("Organic Shaping")]
+    [Min(4)] public int edgeSafeMargin = 16;
     public float warpNoiseScale = 0.045f;
-    public float warpStrength = 12f;
+    public float warpStrength = 10f;
+    [Tooltip("0으로 두면 추가 노이즈 연산을 생략해 속도를 높입니다.")]
     public float detailNoiseScale = 0.14f;
-    public float detailNoiseStrength = 3.5f;
+    public float detailNoiseStrength = 0f;
 
     [Header("Optional Holes")]
     [Range(0f, 0.5f)] public float holeChance = 0f;
@@ -51,12 +51,10 @@ public class ProceduralMapGenerator : MonoBehaviour
     public Tilemap groundTilemap;
     public TileBase groundRuleTile;
     public TileBase shoreRuleTile;
-    public Renderer previewQuadRenderer;
-    [Tooltip("맵 생성 완료 후 구울 Navigation Surface(NavMeshSurface)")]
+    public RawImage previewRawImage;
     public NavMeshSurface navigationSurface;
     public bool bakeNavigationSurfaceOnComplete = true;
 
-    public bool IsGenerating { get; private set; }
     public event Action OnMapGenerationCompleted;
 
     private BiomeType[,] _biomes;
@@ -64,47 +62,6 @@ public class ProceduralMapGenerator : MonoBehaviour
     private readonly List<MapNode> _nodes = new List<MapNode>();
     private readonly List<SetPieceSpawn> _setPieces = new List<SetPieceSpawn>();
     private Texture2D _previewTexture;
-    private CancellationTokenSource _cts;
-
-    private struct GenerationSnapshot
-    {
-        public int width;
-        public int height;
-        public int seed;
-        public Vector2 noiseOffset;
-        public int nodeCount;
-        public float minNodeDistance;
-        public float maxNodeDistance;
-        public float extraLoopChance;
-        public int edgeSafeMargin;
-        public float warpNoiseScale;
-        public float warpStrength;
-        public float detailNoiseScale;
-        public float detailNoiseStrength;
-        public float holeChance;
-        public float holeNoiseScale;
-        public float holeThreshold;
-        public int blockWidth;
-        public int blockHeight;
-        public float cellSize;
-        public float visualVerticalScale;
-        public List<BiomeProfileData> biomes;
-    }
-
-    private struct BiomeProfileData
-    {
-        public BiomeType biomeType;
-        public float radiusScale;
-    }
-
-    private struct MapCalculationResult
-    {
-        public BiomeType[,] biomes;
-        public CellFlag[,] flags;
-        public List<MapNode> nodes;
-        public List<Vector2Int> setPieceCells;
-        public List<string> setPieceIds;
-    }
 
     public IReadOnlyList<MapNode> Nodes => _nodes;
     public IReadOnlyList<SetPieceSpawn> SetPieces => _setPieces;
@@ -113,109 +70,44 @@ public class ProceduralMapGenerator : MonoBehaviour
     {
         if (generateOnStart)
         {
-            GenerateMapAsync();
+            GenerateMap();
         }
     }
 
-    private void OnDestroy()
+    [ContextMenu("Generate Map")]
+    public void GenerateMap()
     {
-        CancelGeneration();
-    }
+        if (randomizeSeedOnGenerate)
+            seed = Environment.TickCount;
 
-    public void CancelGeneration()
-    {
-        if (_cts == null) return;
-        _cts.Cancel();
-        _cts.Dispose();
-        _cts = null;
-    }
+        var rng = new System.Random(seed);
+        Vector2 noiseOffset = new Vector2(
+            (float)(rng.NextDouble() * 10000.0),
+            (float)(rng.NextDouble() * 10000.0)
+        );
 
-    [ContextMenu("Generate Map Async")]
-    public async void GenerateMapAsync()
-    {
-        try
-        {
-            await RunGenerateMapAsync();
-        }
-        catch (OperationCanceledException)
-        {
-            // 취소된 생성 작업은 정상 종료 처리
-        }
-        catch (Exception ex)
-        {
-            Debug.LogError("[ProceduralMapGenerator] 비동기 맵 생성 실패: " + ex);
-        }
-    }
+        _biomes = new BiomeType[width, height];
+        _flags = new CellFlag[width, height];
+        _nodes.Clear();
+        _setPieces.Clear();
 
-    public async Task RunGenerateMapAsync(CancellationToken externalToken = default)
-    {
-        if (IsGenerating)
+        BuildNodeGraph(rng);
+        RasterizeBiomesAndHoles(noiseOffset);
+        ComputeBoundaryFlags();
+        PlaceSetPieces();
+
+        UpdatePreviewTexture();
+        ApplyToTilemapBlock();
+
+        if (bakeNavigationSurfaceOnComplete)
         {
-            CancelGeneration();
+            BakeNavigationSurface();
         }
 
-        _cts = externalToken.CanBeCanceled
-            ? CancellationTokenSource.CreateLinkedTokenSource(externalToken)
-            : new CancellationTokenSource();
-
-        CancellationToken token = _cts.Token;
-        IsGenerating = true;
-
-        try
+        Action completed = OnMapGenerationCompleted;
+        if (completed != null)
         {
-            if (randomizeSeedOnGenerate)
-                seed = Environment.TickCount;
-
-            var rng = new System.Random(seed);
-            Vector2 noiseOffset = new Vector2(
-                (float)(rng.NextDouble() * 10000.0),
-                (float)(rng.NextDouble() * 10000.0)
-            );
-
-            GenerationSnapshot snapshot = CaptureSnapshot(seed, noiseOffset);
-
-            MapCalculationResult result = await Task.Run(() => CalculateMapData(snapshot, token), token);
-            token.ThrowIfCancellationRequested();
-
-            _biomes = result.biomes;
-            _flags = result.flags;
-
-            _nodes.Clear();
-            _nodes.AddRange(result.nodes);
-
-            _setPieces.Clear();
-            for (int i = 0; i < result.setPieceCells.Count; i++)
-            {
-                Vector2Int cell = result.setPieceCells[i];
-                _setPieces.Add(new SetPieceSpawn
-                {
-                    id = result.setPieceIds[i],
-                    gridPos = cell,
-                    worldPos = GridToWorld(cell.x, cell.y)
-                });
-            }
-
-            UpdatePreviewTexture();
-            ApplyToTilemap();
-            token.ThrowIfCancellationRequested();
-
-            await Task.Yield();
-            token.ThrowIfCancellationRequested();
-
-            if (bakeNavigationSurfaceOnComplete)
-            {
-                BakeNavigationSurface();
-            }
-
-            Action completed = OnMapGenerationCompleted;
-            if (completed != null)
-            {
-                completed.Invoke();
-            }
-        }
-        finally
-        {
-            IsGenerating = false;
+            completed.Invoke();
         }
     }
 
@@ -227,116 +119,38 @@ public class ProceduralMapGenerator : MonoBehaviour
             navigationSurface = GetComponent<NavMeshSurface>();
         }
 
-        if (navigationSurface == null)
-        {
-            Debug.LogWarning("[ProceduralMapGenerator] NavigationSurface가 할당되어 있지 않습니다.");
-            return;
-        }
+        if (navigationSurface == null) return;
 
         Physics2D.SyncTransforms();
         navigationSurface.BuildNavMesh();
-        Debug.Log("[ProceduralMapGenerator] NavigationSurface BuildNavMesh 완료");
     }
 
-    private GenerationSnapshot CaptureSnapshot(int activeSeed, Vector2 noiseOffset)
+    private void BuildNodeGraph(System.Random rng)
     {
-        var list = new List<BiomeProfileData>(biomeProfiles.Count);
-        for (int i = 0; i < biomeProfiles.Count; i++)
-        {
-            list.Add(new BiomeProfileData
-            {
-                biomeType = biomeProfiles[i].biomeType,
-                radiusScale = biomeProfiles[i].radiusScale
-            });
-        }
+        Vector2 center = new Vector2(width * 0.5f, height * 0.5f);
+        BiomeType startBiome = GetRandomBiome(rng);
+        _nodes.Add(new MapNode(0, center, 15f, startBiome, isHub: true));
 
-        if (list.Count == 0)
-        {
-            list.Add(new BiomeProfileData { biomeType = BiomeType.Grassland, radiusScale = 1f });
-        }
-
-        return new GenerationSnapshot
-        {
-            width = width,
-            height = height,
-            seed = activeSeed,
-            noiseOffset = noiseOffset,
-            nodeCount = nodeCount,
-            minNodeDistance = minNodeDistance,
-            maxNodeDistance = maxNodeDistance,
-            extraLoopChance = extraLoopChance,
-            edgeSafeMargin = edgeSafeMargin,
-            warpNoiseScale = warpNoiseScale,
-            warpStrength = warpStrength,
-            detailNoiseScale = detailNoiseScale,
-            detailNoiseStrength = detailNoiseStrength,
-            holeChance = holeChance,
-            holeNoiseScale = holeNoiseScale,
-            holeThreshold = holeThreshold,
-            blockWidth = blockWidth,
-            blockHeight = blockHeight,
-            cellSize = cellSize,
-            visualVerticalScale = visualVerticalScale,
-            biomes = list
-        };
-    }
-
-    private static MapCalculationResult CalculateMapData(GenerationSnapshot s, CancellationToken token)
-    {
-        var rng = new System.Random(s.seed);
-        var biomes = new BiomeType[s.width, s.height];
-        var flags = new CellFlag[s.width, s.height];
-        var nodes = new List<MapNode>(s.nodeCount);
-
-        BuildNodeGraphPure(s, rng, nodes);
-        token.ThrowIfCancellationRequested();
-
-        RasterizeBiomesAndHolesPure(s, nodes, biomes, flags, token);
-        token.ThrowIfCancellationRequested();
-
-        ComputeBoundaryFlagsPure(s.width, s.height, biomes, flags);
-        token.ThrowIfCancellationRequested();
-
-        List<Vector2Int> setPieceCells;
-        List<string> setPieceIds;
-        PlaceSetPiecesPure(s.width, s.height, nodes, flags, out setPieceCells, out setPieceIds);
-
-        return new MapCalculationResult
-        {
-            biomes = biomes,
-            flags = flags,
-            nodes = nodes,
-            setPieceCells = setPieceCells,
-            setPieceIds = setPieceIds
-        };
-    }
-
-    private static void BuildNodeGraphPure(GenerationSnapshot s, System.Random rng, List<MapNode> nodes)
-    {
-        Vector2 center = new Vector2(s.width * 0.5f, s.height * 0.5f);
-        BiomeType startBiome = s.biomes[rng.Next(s.biomes.Count)].biomeType;
-        nodes.Add(new MapNode(0, center, 15f, startBiome, isHub: true));
-
-        float safeMargin = Mathf.Max(s.edgeSafeMargin, s.warpStrength + s.detailNoiseStrength + 8f);
+        float safeMargin = Mathf.Max(edgeSafeMargin, warpStrength + detailNoiseStrength + 8f);
 
         int guard = 0;
-        while (nodes.Count < s.nodeCount && guard < s.nodeCount * 50)
+        while (_nodes.Count < nodeCount && guard < nodeCount * 50)
         {
             guard++;
-            MapNode parent = nodes[rng.Next(nodes.Count)];
+            MapNode parent = _nodes[rng.Next(_nodes.Count)];
             float angle = (float)(rng.NextDouble() * Math.PI * 2.0);
-            float dist = s.minNodeDistance + (float)(rng.NextDouble() * (s.maxNodeDistance - s.minNodeDistance));
+            float dist = minNodeDistance + (float)(rng.NextDouble() * (maxNodeDistance - minNodeDistance));
 
             Vector2 candidatePos = parent.position + new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * dist;
 
-            if (candidatePos.x < safeMargin || candidatePos.x > s.width - safeMargin ||
-                candidatePos.y < safeMargin || candidatePos.y > s.height - safeMargin)
+            if (candidatePos.x < safeMargin || candidatePos.x > width - safeMargin ||
+                candidatePos.y < safeMargin || candidatePos.y > height - safeMargin)
                 continue;
 
             bool tooClose = false;
-            for (int i = 0; i < nodes.Count; i++)
+            for (int i = 0; i < _nodes.Count; i++)
             {
-                if (Vector2.Distance(nodes[i].position, candidatePos) < s.minNodeDistance * 0.72f)
+                if (Vector2.Distance(_nodes[i].position, candidatePos) < minNodeDistance * 0.72f)
                 {
                     tooClose = true;
                     break;
@@ -344,72 +158,67 @@ public class ProceduralMapGenerator : MonoBehaviour
             }
             if (tooClose) continue;
 
-            BiomeProfileData nextProfile = PickNeighborBiomePure(s.biomes, rng, parent.biome);
-            float radius = dist * 0.68f * nextProfile.radiusScale;
+            BiomeType nextBiome = PickNeighborBiome(rng, parent.biome);
+            float radius = dist * 0.68f * GetBiomeProfile(nextBiome).radiusScale;
 
-            float maxAllowedX = Mathf.Min(candidatePos.x - safeMargin * 0.5f, (s.width - safeMargin * 0.5f) - candidatePos.x);
-            float maxAllowedY = Mathf.Min(candidatePos.y - safeMargin * 0.5f, (s.height - safeMargin * 0.5f) - candidatePos.y);
+            float maxAllowedX = Mathf.Min(candidatePos.x - safeMargin * 0.5f, (width - safeMargin * 0.5f) - candidatePos.x);
+            float maxAllowedY = Mathf.Min(candidatePos.y - safeMargin * 0.5f, (height - safeMargin * 0.5f) - candidatePos.y);
             float maxAllowedRadius = Mathf.Max(6f, Mathf.Min(maxAllowedX, maxAllowedY));
             radius = Mathf.Min(radius, maxAllowedRadius);
 
-            var newNode = new MapNode(nodes.Count, candidatePos, radius, nextProfile.biomeType);
+            var newNode = new MapNode(_nodes.Count, candidatePos, radius, nextBiome);
             ConnectNodes(parent, newNode);
-            nodes.Add(newNode);
+            _nodes.Add(newNode);
         }
 
-        for (int i = 0; i < nodes.Count; i++)
+        for (int i = 0; i < _nodes.Count; i++)
         {
-            for (int j = i + 2; j < nodes.Count; j++)
+            for (int j = i + 2; j < _nodes.Count; j++)
             {
-                if (rng.NextDouble() > s.extraLoopChance) continue;
-                float d = Vector2.Distance(nodes[i].position, nodes[j].position);
-                if (d <= s.maxNodeDistance * 1.15f)
+                if (rng.NextDouble() > extraLoopChance) continue;
+                float d = Vector2.Distance(_nodes[i].position, _nodes[j].position);
+                if (d <= maxNodeDistance * 1.15f)
                 {
-                    ConnectNodes(nodes[i], nodes[j]);
+                    ConnectNodes(_nodes[i], _nodes[j]);
                 }
             }
         }
     }
 
-    private static void RasterizeBiomesAndHolesPure(
-        GenerationSnapshot s,
-        List<MapNode> nodes,
-        BiomeType[,] biomes,
-        CellFlag[,] flags,
-        CancellationToken token)
+    private void RasterizeBiomesAndHoles(Vector2 noiseOffset)
     {
-        float bwWorld = Mathf.Max(1, s.blockWidth) * s.cellSize;
-        float bhWorld = Mathf.Max(1, s.blockHeight) * s.cellSize * s.visualVerticalScale;
+        float bwWorld = Mathf.Max(1, blockWidth) * cellSize;
+        float bhWorld = Mathf.Max(1, blockHeight) * cellSize * visualVerticalScale;
         float aspectRatioY = bhWorld / Mathf.Max(0.0001f, bwWorld);
+        bool useDetailNoise = detailNoiseStrength > 0.0001f;
 
-        for (int y = 0; y < s.height; y++)
+        for (int y = 0; y < height; y++)
         {
-            if ((y & 15) == 0)
+            for (int x = 0; x < width; x++)
             {
-                token.ThrowIfCancellationRequested();
-            }
-
-            for (int x = 0; x < s.width; x++)
-            {
-                if (x == 0 || x == s.width - 1 || y == 0 || y == s.height - 1)
+                if (x == 0 || x == width - 1 || y == 0 || y == height - 1)
                 {
-                    biomes[x, y] = BiomeType.None;
+                    _biomes[x, y] = BiomeType.None;
                     continue;
                 }
 
-                float wx = (Mathf.PerlinNoise(x * s.warpNoiseScale + s.noiseOffset.x, y * s.warpNoiseScale + s.noiseOffset.y) - 0.5f) * 2f * s.warpStrength
-                         + (Mathf.PerlinNoise(x * s.detailNoiseScale + s.noiseOffset.x + 91f, y * s.detailNoiseScale + s.noiseOffset.y + 47f) - 0.5f) * 2f * s.detailNoiseStrength;
-                float wy = (Mathf.PerlinNoise(x * s.warpNoiseScale + s.noiseOffset.x + 137f, y * s.warpNoiseScale + s.noiseOffset.y + 293f) - 0.5f) * 2f * s.warpStrength
-                         + (Mathf.PerlinNoise(x * s.detailNoiseScale + s.noiseOffset.x + 211f, y * s.detailNoiseScale + s.noiseOffset.y + 389f) - 0.5f) * 2f * s.detailNoiseStrength;
+                float wx = (Mathf.PerlinNoise(x * warpNoiseScale + noiseOffset.x, y * warpNoiseScale + noiseOffset.y) - 0.5f) * 2f * warpStrength;
+                float wy = (Mathf.PerlinNoise(x * warpNoiseScale + noiseOffset.x + 137f, y * warpNoiseScale + noiseOffset.y + 293f) - 0.5f) * 2f * warpStrength;
+
+                if (useDetailNoise)
+                {
+                    wx += (Mathf.PerlinNoise(x * detailNoiseScale + noiseOffset.x + 91f, y * detailNoiseScale + noiseOffset.y + 47f) - 0.5f) * 2f * detailNoiseStrength;
+                    wy += (Mathf.PerlinNoise(x * detailNoiseScale + noiseOffset.x + 211f, y * detailNoiseScale + noiseOffset.y + 389f) - 0.5f) * 2f * detailNoiseStrength;
+                }
 
                 Vector2 warpedPos = new Vector2(x + wx, (y + wy) * aspectRatioY);
 
                 BiomeType bestBiome = BiomeType.None;
                 float bestInfluence = float.MaxValue;
 
-                for (int i = 0; i < nodes.Count; i++)
+                for (int i = 0; i < _nodes.Count; i++)
                 {
-                    MapNode node = nodes[i];
+                    MapNode node = _nodes[i];
                     Vector2 scaledNodePos = new Vector2(node.position.x, node.position.y * aspectRatioY);
                     float distToNode = Vector2.Distance(warpedPos, scaledNodePos);
                     float normalizedDist = distToNode / Mathf.Max(1f, node.radius);
@@ -425,7 +234,7 @@ public class ProceduralMapGenerator : MonoBehaviour
                         int targetId = node.connectedNodeIds[c];
                         if (targetId <= node.id) continue;
 
-                        MapNode other = nodes[targetId];
+                        MapNode other = _nodes[targetId];
                         Vector2 scaledOtherPos = new Vector2(other.position.x, other.position.y * aspectRatioY);
                         float segDist = DistanceToSegment(warpedPos, scaledNodePos, scaledOtherPos);
                         float corridorRadius = Mathf.Min(node.radius, other.radius) * 0.62f;
@@ -441,34 +250,34 @@ public class ProceduralMapGenerator : MonoBehaviour
 
                 if (bestInfluence > 1.0f || bestBiome == BiomeType.None)
                 {
-                    biomes[x, y] = BiomeType.None;
+                    _biomes[x, y] = BiomeType.None;
                     continue;
                 }
 
-                if (s.holeChance > 0f && nodes.Count > 0)
+                if (holeChance > 0f && _nodes.Count > 0)
                 {
-                    float distFromCenter = Vector2.Distance(new Vector2(x, y), nodes[0].position);
-                    if (distFromCenter > nodes[0].radius * 1.2f)
+                    float distFromCenter = Vector2.Distance(new Vector2(x, y), _nodes[0].position);
+                    if (distFromCenter > _nodes[0].radius * 1.2f)
                     {
                         float hNoise = Mathf.PerlinNoise(
-                            x * s.holeNoiseScale + s.noiseOffset.x + 511f,
-                            y * s.holeNoiseScale + s.noiseOffset.y + 701f
+                            x * holeNoiseScale + noiseOffset.x + 511f,
+                            y * holeNoiseScale + noiseOffset.y + 701f
                         );
-                        if (hNoise > s.holeThreshold - (s.holeChance * 0.35f))
+                        if (hNoise > holeThreshold - (holeChance * 0.35f))
                         {
-                            biomes[x, y] = BiomeType.None;
+                            _biomes[x, y] = BiomeType.None;
                             continue;
                         }
                     }
                 }
 
-                biomes[x, y] = bestBiome;
-                flags[x, y] |= CellFlag.Walkable;
+                _biomes[x, y] = bestBiome;
+                _flags[x, y] |= CellFlag.Walkable;
             }
         }
     }
 
-    private static void ComputeBoundaryFlagsPure(int width, int height, BiomeType[,] biomes, CellFlag[,] flags)
+    private void ComputeBoundaryFlags()
     {
         int[] dx = { 1, -1, 0, 0 };
         int[] dy = { 0, 0, 1, -1 };
@@ -477,7 +286,7 @@ public class ProceduralMapGenerator : MonoBehaviour
         {
             for (int x = 0; x < width; x++)
             {
-                BiomeType current = biomes[x, y];
+                BiomeType current = _biomes[x, y];
                 if (current == BiomeType.None) continue;
 
                 for (int d = 0; d < 4; d++)
@@ -487,72 +296,58 @@ public class ProceduralMapGenerator : MonoBehaviour
 
                     if (nx < 0 || nx >= width || ny < 0 || ny >= height)
                     {
-                        flags[x, y] |= CellFlag.ShoreEdge;
+                        _flags[x, y] |= CellFlag.ShoreEdge;
                         continue;
                     }
 
-                    BiomeType neighbor = biomes[nx, ny];
+                    BiomeType neighbor = _biomes[nx, ny];
                     if (neighbor == BiomeType.None)
                     {
-                        flags[x, y] |= CellFlag.ShoreEdge;
+                        _flags[x, y] |= CellFlag.ShoreEdge;
                     }
                     else if (neighbor != current)
                     {
-                        flags[x, y] |= CellFlag.BiomeBorder;
+                        _flags[x, y] |= CellFlag.BiomeBorder;
                     }
                 }
             }
         }
     }
 
-    private static void PlaceSetPiecesPure(
-        int width,
-        int height,
-        List<MapNode> nodes,
-        CellFlag[,] flags,
-        out List<Vector2Int> cells,
-        out List<string> ids)
+    private void PlaceSetPieces()
     {
-        cells = new List<Vector2Int>();
-        ids = new List<string>();
-        if (nodes.Count == 0) return;
+        if (_nodes.Count == 0) return;
 
-        AddSetPieceCell(width, height, flags, cells, ids, "StartHub", nodes[0].position);
+        RegisterSetPiece("StartHub", _nodes[0].position);
 
-        for (int i = 1; i < nodes.Count; i++)
+        for (int i = 1; i < _nodes.Count; i++)
         {
-            if (nodes[i].connectedNodeIds.Count == 1 || i % 4 == 0)
+            if (_nodes[i].connectedNodeIds.Count == 1 || i % 4 == 0)
             {
-                AddSetPieceCell(width, height, flags, cells, ids, "Landmark_" + i, nodes[i].position);
+                RegisterSetPiece("Landmark_" + i, _nodes[i].position);
             }
         }
     }
 
-    private static void AddSetPieceCell(
-        int width,
-        int height,
-        CellFlag[,] flags,
-        List<Vector2Int> cells,
-        List<string> ids,
-        string id,
-        Vector2 desiredPos)
+    private void RegisterSetPiece(string id, Vector2 desiredPos)
     {
-        Vector2Int bestCell = FindNearestWalkableCellPure(
-            width,
-            height,
-            flags,
+        Vector2Int bestCell = FindNearestWalkableCell(
             Mathf.Clamp(Mathf.RoundToInt(desiredPos.x), 0, width - 1),
             Mathf.Clamp(Mathf.RoundToInt(desiredPos.y), 0, height - 1)
         );
 
-        flags[bestCell.x, bestCell.y] |= CellFlag.SetPiece;
-        cells.Add(bestCell);
-        ids.Add(id);
+        _flags[bestCell.x, bestCell.y] |= CellFlag.SetPiece;
+        _setPieces.Add(new SetPieceSpawn
+        {
+            id = id,
+            gridPos = bestCell,
+            worldPos = GridToWorld(bestCell.x, bestCell.y)
+        });
     }
 
-    private static Vector2Int FindNearestWalkableCellPure(int width, int height, CellFlag[,] flags, int startX, int startY)
+    private Vector2Int FindNearestWalkableCell(int startX, int startY)
     {
-        if ((flags[startX, startY] & CellFlag.Walkable) != 0)
+        if ((_flags[startX, startY] & CellFlag.Walkable) != 0)
             return new Vector2Int(startX, startY);
 
         int maxR = Mathf.Max(width, height);
@@ -565,7 +360,7 @@ public class ProceduralMapGenerator : MonoBehaviour
                     int nx = startX + ox;
                     int ny = startY + oy;
                     if (nx < 0 || nx >= width || ny < 0 || ny >= height) continue;
-                    if ((flags[nx, ny] & CellFlag.Walkable) != 0)
+                    if ((_flags[nx, ny] & CellFlag.Walkable) != 0)
                         return new Vector2Int(nx, ny);
                 }
             }
@@ -575,8 +370,15 @@ public class ProceduralMapGenerator : MonoBehaviour
 
     private void UpdatePreviewTexture()
     {
+        if (previewRawImage == null) return;
+
         if (_previewTexture == null || _previewTexture.width != width || _previewTexture.height != height)
         {
+            if (_previewTexture != null)
+            {
+                Destroy(_previewTexture);
+            }
+
             _previewTexture = new Texture2D(width, height, TextureFormat.RGBA32, false)
             {
                 filterMode = FilterMode.Point,
@@ -618,13 +420,10 @@ public class ProceduralMapGenerator : MonoBehaviour
         _previewTexture.SetPixels(pixels);
         _previewTexture.Apply();
 
-        if (previewQuadRenderer != null)
-        {
-            previewQuadRenderer.sharedMaterial.mainTexture = _previewTexture;
-        }
+        previewRawImage.texture = _previewTexture;
     }
 
-    private void ApplyToTilemap()
+    private void ApplyToTilemapBlock()
     {
         if (groundTilemap == null || groundRuleTile == null) return;
 
@@ -632,6 +431,13 @@ public class ProceduralMapGenerator : MonoBehaviour
 
         int bw = Mathf.Max(1, blockWidth);
         int bh = Mathf.Max(1, blockHeight);
+
+        int minTileX = (0 - width / 2) * bw;
+        int minTileY = (0 - height / 2) * bh;
+        int totalTileW = width * bw;
+        int totalTileH = height * bh;
+
+        TileBase[] blockTiles = new TileBase[totalTileW * totalTileH];
 
         for (int y = 0; y < height; y++)
         {
@@ -642,19 +448,22 @@ public class ProceduralMapGenerator : MonoBehaviour
                 bool isShore = (_flags[x, y] & CellFlag.ShoreEdge) != 0;
                 TileBase tileToPaint = (isShore && shoreRuleTile != null) ? shoreRuleTile : groundRuleTile;
 
-                Vector3Int basePos = GridToTileBasePos(x, y, bw, bh);
+                int baseX = (x - width / 2) * bw - minTileX;
+                int baseY = (y - height / 2) * bh - minTileY;
 
                 for (int dy = 0; dy < bh; dy++)
                 {
+                    int rowIndex = (baseY + dy) * totalTileW;
                     for (int dx = 0; dx < bw; dx++)
                     {
-                        Vector3Int pos = new Vector3Int(basePos.x + dx, basePos.y + dy, basePos.z);
-                        groundTilemap.SetTile(pos, tileToPaint);
+                        blockTiles[rowIndex + baseX + dx] = tileToPaint;
                     }
                 }
             }
         }
 
+        BoundsInt bounds = new BoundsInt(minTileX, minTileY, 0, totalTileW, totalTileH, 1);
+        groundTilemap.SetTilesBlock(bounds, blockTiles);
         groundTilemap.RefreshAllTiles();
     }
 
@@ -689,30 +498,18 @@ public class ProceduralMapGenerator : MonoBehaviour
         return biomeProfiles[0];
     }
 
-    private static BiomeProfileData PickNeighborBiomePure(List<BiomeProfileData> profiles, System.Random rng, BiomeType current)
+    private BiomeType GetRandomBiome(System.Random rng)
     {
-        if (profiles.Count <= 1 || rng.NextDouble() < 0.35f)
-        {
-            for (int i = 0; i < profiles.Count; i++)
-                if (profiles[i].biomeType == current) return profiles[i];
-            return profiles[0];
-        }
+        return biomeProfiles[rng.Next(biomeProfiles.Count)].biomeType;
+    }
 
-        int currentIdx = 0;
-        for (int i = 0; i < profiles.Count; i++)
-        {
-            if (profiles[i].biomeType == current)
-            {
-                currentIdx = i;
-                break;
-            }
-        }
+    private BiomeType PickNeighborBiome(System.Random rng, BiomeType current)
+    {
+        if (biomeProfiles.Count <= 1 || rng.NextDouble() < 0.35f)
+            return current;
 
-        int nextIdx = rng.Next(profiles.Count);
-        if (nextIdx == currentIdx)
-            nextIdx = (currentIdx + 1) % profiles.Count;
-
-        return profiles[nextIdx];
+        BiomeType next = GetRandomBiome(rng);
+        return next == current ? biomeProfiles[(biomeProfiles.FindIndex(p => p.biomeType == current) + 1) % biomeProfiles.Count].biomeType : next;
     }
 
     private static void ConnectNodes(MapNode a, MapNode b)

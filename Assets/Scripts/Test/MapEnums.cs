@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Tilemaps;
 
 public enum BiomeType
 {
@@ -25,7 +26,11 @@ public class BiomeProfile
     public Color baseColor = Color.green;
     public Color edgeColor = new Color(0.15f, 0.25f, 0.12f);
     [Range(0.1f, 3f)] public float radiusScale = 1f;
-    [Range(0f, 0.5f)] public float holeChance = 0.08f; // 구역 내부 공허(구멍) 확률
+    [Range(0f, 0.5f)] public float holeChance = 0.08f;
+
+    [Header("Biome Tilemap Assets")]
+    public TileBase ruleTile;
+    public TileBase shoreRuleTile;
 }
 
 public class MapNode

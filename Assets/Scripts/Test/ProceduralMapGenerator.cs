@@ -422,10 +422,32 @@ public class ProceduralMapGenerator : MonoBehaviour
 
         previewRawImage.texture = _previewTexture;
     }
+    private TileBase ResolveTileForCell(int x, int y, bool isShore)
+    {
+        BiomeType biome = (_biomes != null && x >= 0 && x < width && y >= 0 && y < height)
+            ? _biomes[x, y]
+            : BiomeType.None;
 
+        BiomeProfile profile = biome != BiomeType.None ? GetBiomeProfile(biome) : null;
+
+        if (isShore)
+        {
+            if (profile != null && profile.shoreRuleTile != null)
+                return profile.shoreRuleTile;
+            if (shoreRuleTile != null)
+                return shoreRuleTile;
+        }
+
+        if (profile != null && profile.ruleTile != null)
+            return profile.ruleTile;
+
+        return groundRuleTile;
+    }
+    
+    
     private void ApplyToTilemapBlock()
     {
-        if (groundTilemap == null || groundRuleTile == null) return;
+        if (groundTilemap == null) return;
 
         groundTilemap.ClearAllTiles();
 
@@ -446,7 +468,8 @@ public class ProceduralMapGenerator : MonoBehaviour
                 if ((_flags[x, y] & CellFlag.Walkable) == 0) continue;
 
                 bool isShore = (_flags[x, y] & CellFlag.ShoreEdge) != 0;
-                TileBase tileToPaint = (isShore && shoreRuleTile != null) ? shoreRuleTile : groundRuleTile;
+                TileBase tileToPaint = ResolveTileForCell(x, y, isShore);
+                if (tileToPaint == null) continue;
 
                 int baseX = (x - width / 2) * bw - minTileX;
                 int baseY = (y - height / 2) * bh - minTileY;
@@ -465,6 +488,53 @@ public class ProceduralMapGenerator : MonoBehaviour
         BoundsInt bounds = new BoundsInt(minTileX, minTileY, 0, totalTileW, totalTileH, 1);
         groundTilemap.SetTilesBlock(bounds, blockTiles);
         groundTilemap.RefreshAllTiles();
+    }
+    
+    public void SetWalkableBlock(int gridX, int gridY, bool walkable, BiomeType biome = BiomeType.Grassland)
+    {
+        if (groundTilemap == null) return;
+        if (gridX < 0 || gridX >= width || gridY < 0 || gridY >= height) return;
+    
+        if (walkable)
+        {
+            _biomes[gridX, gridY] = biome;
+            _flags[gridX, gridY] |= CellFlag.Walkable;
+        }
+        else
+        {
+            _biomes[gridX, gridY] = BiomeType.None;
+            _flags[gridX, gridY] &= ~CellFlag.Walkable;
+        }
+    
+        int bw = Mathf.Max(1, blockWidth);
+        int bh = Mathf.Max(1, blockHeight);
+        Vector3Int basePos = GridToTileBasePos(gridX, gridY, bw, bh);
+    
+        bool isShore = (_flags[gridX, gridY] & CellFlag.ShoreEdge) != 0;
+        TileBase tileToPaint = walkable ? ResolveTileForCell(gridX, gridY, isShore) : null;
+    
+        for (int dy = 0; dy < bh; dy++)
+        {
+            for (int dx = 0; dx < bw; dx++)
+            {
+                Vector3Int pos = new Vector3Int(basePos.x + dx, basePos.y + dy, basePos.z);
+                groundTilemap.SetTile(pos, tileToPaint);
+            }
+        }
+    
+        BoundsInt dirtyBounds = new BoundsInt(
+            basePos.x - 1,
+            basePos.y - 1,
+            basePos.z,
+            bw + 2,
+            bh + 2,
+            1
+        );
+    
+        foreach (Vector3Int pos in dirtyBounds.allPositionsWithin)
+        {
+            groundTilemap.RefreshTile(pos);
+        }
     }
 
     public Vector3Int GridToTileBasePos(int x, int y, int bw = -1, int bh = -1)

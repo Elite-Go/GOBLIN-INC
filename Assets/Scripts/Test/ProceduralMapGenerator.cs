@@ -46,6 +46,10 @@ public class ProceduralMapGenerator : MonoBehaviour
         new BiomeProfile { biomeType = BiomeType.ForestSwamp, baseColor = new Color(0.36f, 0.26f, 0.20f), radiusScale = 1.0f },
         new BiomeProfile { biomeType = BiomeType.RockyWasteland, baseColor = new Color(0.45f, 0.42f, 0.38f), radiusScale = 0.95f }
     };
+    
+    [Header("Biome Border Overlay")]
+    public Tilemap borderTilemap;
+    public List<BiomeBorderRule> biomeBorderRules = new List<BiomeBorderRule>();
 
     [Header("Tilemap & Navigation Surface")]
     public Tilemap groundTilemap;
@@ -444,6 +448,34 @@ public class ProceduralMapGenerator : MonoBehaviour
         return groundRuleTile;
     }
     
+    private TileBase ResolveDirectionalBorderTile(BiomeType current, BiomeType neighbor, BorderDirection dir)
+    {
+        if (current == BiomeType.None || neighbor == BiomeType.None || current == neighbor)
+            return null;
+
+        // 1순위: 정확한 방향 일치 규칙
+        for (int i = 0; i < biomeBorderRules.Count; i++)
+        {
+            BiomeBorderRule rule = biomeBorderRules[i];
+            if (rule == null || rule.borderTile == null) continue;
+
+            if (rule.fromBiome == current && rule.toBiome == neighbor && rule.direction == dir)
+                return rule.borderTile;
+        }
+
+        // 2순위: Any 방향 규칙
+        for (int i = 0; i < biomeBorderRules.Count; i++)
+        {
+            BiomeBorderRule rule = biomeBorderRules[i];
+            if (rule == null || rule.borderTile == null) continue;
+
+            if (rule.fromBiome == current && rule.toBiome == neighbor && rule.direction == BorderDirection.Any)
+                return rule.borderTile;
+        }
+
+        return null;
+    }
+    
     
     private void ApplyToTilemapBlock()
     {
@@ -488,8 +520,101 @@ public class ProceduralMapGenerator : MonoBehaviour
         BoundsInt bounds = new BoundsInt(minTileX, minTileY, 0, totalTileW, totalTileH, 1);
         groundTilemap.SetTilesBlock(bounds, blockTiles);
         groundTilemap.RefreshAllTiles();
+
+        ApplyBorderToTilemapBlock(minTileX, minTileY, totalTileW, totalTileH, bw, bh);
     }
-    
+
+    private void ApplyBorderToTilemapBlock(int minTileX, int minTileY, int totalTileW, int totalTileH, int bw, int bh)
+    {
+        if (borderTilemap == null) return;
+
+        borderTilemap.ClearAllTiles();
+
+        if (biomeBorderRules == null || biomeBorderRules.Count == 0)
+        {
+            borderTilemap.RefreshAllTiles();
+            return;
+        }
+
+        TileBase[] borderTiles = new TileBase[totalTileW * totalTileH];
+
+        for (int y = 0; y < height; y++)
+        {
+            for (int x = 0; x < width; x++)
+            {
+                if ((_flags[x, y] & CellFlag.Walkable) == 0) continue;
+                if ((_flags[x, y] & CellFlag.BiomeBorder) == 0) continue;
+
+                BiomeType currentBiome = _biomes[x, y];
+                if (currentBiome == BiomeType.None) continue;
+
+                int baseX = (x - width / 2) * bw - minTileX;
+                int baseY = (y - height / 2) * bh - minTileY;
+
+                // 위쪽 이웃 (y + 1) -> 2x3 블록의 최상단 행 (dy = bh - 1)
+                if (y + 1 < height && (_flags[x, y + 1] & CellFlag.Walkable) != 0)
+                {
+                    TileBase upTile = ResolveDirectionalBorderTile(currentBiome, _biomes[x, y + 1], BorderDirection.Up);
+                    if (upTile != null)
+                    {
+                        int rowIndex = (baseY + bh - 1) * totalTileW;
+                        for (int dx = 0; dx < bw; dx++)
+                        {
+                            borderTiles[rowIndex + baseX + dx] = upTile;
+                        }
+                    }
+                }
+
+                // 아래쪽 이웃 (y - 1) -> 2x3 블록의 최하단 행 (dy = 0)
+                if (y - 1 >= 0 && (_flags[x, y - 1] & CellFlag.Walkable) != 0)
+                {
+                    TileBase downTile =
+                        ResolveDirectionalBorderTile(currentBiome, _biomes[x, y - 1], BorderDirection.Down);
+                    if (downTile != null)
+                    {
+                        int rowIndex = baseY * totalTileW;
+                        for (int dx = 0; dx < bw; dx++)
+                        {
+                            borderTiles[rowIndex + baseX + dx] = downTile;
+                        }
+                    }
+                }
+
+                // 왼쪽 이웃 (x - 1) -> 2x3 블록의 최좌측 열 (dx = 0)
+                if (x - 1 >= 0 && (_flags[x - 1, y] & CellFlag.Walkable) != 0)
+                {
+                    TileBase leftTile =
+                        ResolveDirectionalBorderTile(currentBiome, _biomes[x - 1, y], BorderDirection.Left);
+                    if (leftTile != null)
+                    {
+                        for (int dy = 0; dy < bh; dy++)
+                        {
+                            borderTiles[(baseY + dy) * totalTileW + baseX] = leftTile;
+                        }
+                    }
+                }
+
+                // 오른쪽 이웃 (x + 1) -> 2x3 블록의 최우측 열 (dx = bw - 1)
+                if (x + 1 < width && (_flags[x + 1, y] & CellFlag.Walkable) != 0)
+                {
+                    TileBase rightTile =
+                        ResolveDirectionalBorderTile(currentBiome, _biomes[x + 1, y], BorderDirection.Right);
+                    if (rightTile != null)
+                    {
+                        for (int dy = 0; dy < bh; dy++)
+                        {
+                            borderTiles[(baseY + dy) * totalTileW + baseX + bw - 1] = rightTile;
+                        }
+                    }
+                }
+            }
+        }
+
+        BoundsInt bounds = new BoundsInt(minTileX, minTileY, 0, totalTileW, totalTileH, 1);
+        borderTilemap.SetTilesBlock(bounds, borderTiles);
+        borderTilemap.RefreshAllTiles();
+    }
+
     public void SetWalkableBlock(int gridX, int gridY, bool walkable, BiomeType biome = BiomeType.Grassland)
     {
         if (groundTilemap == null) return;

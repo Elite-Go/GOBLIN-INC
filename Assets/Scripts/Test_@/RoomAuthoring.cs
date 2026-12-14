@@ -17,6 +17,7 @@ namespace DungeonSystem
         [Header("타일맵 참조")]
         public Tilemap floorTilemap;
         public Tilemap decoTilemap;
+        public Tilemap doorTilemap;
 
         [Header("마커 부모 오브젝트 (선택 사항)")]
         public Transform markersRoot;
@@ -28,8 +29,10 @@ namespace DungeonSystem
         {
             if (floorTilemap != null) floorTilemap.ClearAllTiles();
             if (decoTilemap != null) decoTilemap.ClearAllTiles();
+            if (doorTilemap != null) doorTilemap.ClearAllTiles();
             editorDoors.Clear();
             editorSpawnPoints.Clear();
+            targetPreset = null;
         }
 
         private void OnDrawGizmos()

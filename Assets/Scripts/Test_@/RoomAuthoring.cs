@@ -32,7 +32,6 @@ namespace DungeonSystem
             if (doorTilemap != null) doorTilemap.ClearAllTiles();
             editorDoors.Clear();
             editorSpawnPoints.Clear();
-            targetPreset = null;
         }
 
         private void OnDrawGizmos()

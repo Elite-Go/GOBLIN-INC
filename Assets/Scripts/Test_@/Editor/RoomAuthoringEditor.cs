@@ -202,6 +202,8 @@ namespace DungeonSystem.Editor
 
             EditorGUIUtility.PingObject(preset);
             Debug.Log($"<color=#4CFF4C>[RoomPreset]</color> '{preset.name}' 저장 완료! (타일: {preset.floorTiles.Count}개, 문: {preset.doors.Count}개, 스폰: {preset.spawnPoints.Count}개)");
+            
+            _authoring.targetPreset = null;
         }
 
         private List<TileData> ExtractTiles(Tilemap map)

@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::DungeonSystem.RoomPresetSO
   roomName: Room_07_Normal
   roomType: 0
-  roomSize: {x: 19, y: 15}
+  roomSize: {x: 19, y: 14}
   availableDoors: 1
   floorTiles:
   - position: {x: -10, y: -7, z: 0}
@@ -387,22 +387,10 @@ MonoBehaviour:
     tile: {fileID: 11400000, guid: e58dac7770f68394981ba4cc466105fd, type: 2}
   - position: {x: 8, y: 6, z: 0}
     tile: {fileID: 11400000, guid: e58dac7770f68394981ba4cc466105fd, type: 2}
-  - position: {x: -9, y: 7, z: 0}
-    tile: {fileID: 11400000, guid: e58dac7770f68394981ba4cc466105fd, type: 2}
-  - position: {x: -8, y: 7, z: 0}
-    tile: {fileID: 11400000, guid: e58dac7770f68394981ba4cc466105fd, type: 2}
-  - position: {x: -7, y: 7, z: 0}
-    tile: {fileID: 11400000, guid: e58dac7770f68394981ba4cc466105fd, type: 2}
-  - position: {x: 5, y: 7, z: 0}
-    tile: {fileID: 11400000, guid: e58dac7770f68394981ba4cc466105fd, type: 2}
-  - position: {x: 6, y: 7, z: 0}
-    tile: {fileID: 11400000, guid: e58dac7770f68394981ba4cc466105fd, type: 2}
-  - position: {x: 7, y: 7, z: 0}
-    tile: {fileID: 11400000, guid: e58dac7770f68394981ba4cc466105fd, type: 2}
   decoTiles: []
   doors:
   - direction: 1
-    gridPosition: {x: 6, y: 7, z: 0}
+    gridPosition: {x: -8, y: 6, z: 0}
   - direction: 1
-    gridPosition: {x: -8, y: 7, z: 0}
+    gridPosition: {x: 6, y: 6, z: 0}
   spawnPoints: []

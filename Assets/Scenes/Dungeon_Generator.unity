@@ -277,24 +277,47 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::DungeonSystem.DungeonGenerator
   floorTilemap: {fileID: 1716399866}
   decoTilemap: {fileID: 433379389}
-  doorTilemap: {fileID: 0}
+  doorTilemap: {fileID: 1397643526}
   startRoomPresets:
   - {fileID: 11400000, guid: c95b244e4df75824a9a9a97191c20381, type: 2}
-  normalRoomPresets: []
+  normalRoomPresets:
+  - {fileID: 11400000, guid: 76d5ccd8c5da9944d922bb7e40a5f8be, type: 2}
+  - {fileID: 11400000, guid: c318805f78c9a184a82c538a5bf9dff0, type: 2}
+  - {fileID: 11400000, guid: df55d2e989acc9742a4af7758f5f620d, type: 2}
+  - {fileID: 11400000, guid: 4e79e7acc4d2aed46bf285d67389a8ae, type: 2}
+  - {fileID: 11400000, guid: 58d75944186a16e4d869f0ce3ace6bfd, type: 2}
+  - {fileID: 11400000, guid: 1ede452baf9b98645b1607f77124a906, type: 2}
+  - {fileID: 11400000, guid: 43ed697edbcc10c43836b50b347fd0c9, type: 2}
+  - {fileID: 11400000, guid: 4f97983d8074e8d4db546dad93916eab, type: 2}
+  - {fileID: 11400000, guid: 28c937de22f11b14d9c04849445364f8, type: 2}
+  - {fileID: 11400000, guid: 6ed143d7f72c29d47b6f392f3d1872f4, type: 2}
   bossRoomPresets: []
   treasureRoomPresets: []
   shopRoomPresets: []
   directionalDoorTiles:
   - direction: 1
     doorTile: {fileID: 11400000, guid: bb627de422d3cb84fb837ef14ffa7703, type: 2}
+    sideTilePositive: {fileID: 11400000, guid: 663e4212de00b03499074a63b928d953, type: 2}
+    sideTileNegative: {fileID: 11400000, guid: b4231de4afd15bb4da8f56e1c4ef9e21, type: 2}
+    sideCount: 1
   - direction: 2
     doorTile: {fileID: 11400000, guid: bb627de422d3cb84fb837ef14ffa7703, type: 2}
+    sideTilePositive: {fileID: 11400000, guid: f2d988a3ebed5be499743986477a2e13, type: 2}
+    sideTileNegative: {fileID: 11400000, guid: e5709cb3e8e612a4da79cf633fb957a5, type: 2}
+    sideCount: 1
   - direction: 4
-    doorTile: {fileID: 11400000, guid: 6ce7b67e3904bed4896166b15fd09093, type: 2}
+    doorTile: {fileID: 11400000, guid: cc4fdcfc216a1d5438c853171f399293, type: 2}
+    sideTilePositive: {fileID: 11400000, guid: e4a3541b290df9b4b8c0ea22e6e7f051, type: 2}
+    sideTileNegative: {fileID: 11400000, guid: c9f567f664c951342ba76c75f3d7085f, type: 2}
+    sideCount: 1
   - direction: 8
-    doorTile: {fileID: 11400000, guid: 6ce7b67e3904bed4896166b15fd09093, type: 2}
+    doorTile: {fileID: 11400000, guid: 240cd4bbd671fa3489bcb1139b1e78c9, type: 2}
+    sideTilePositive: {fileID: 11400000, guid: 05ef74811e3d80243bd5280e6ce3d687, type: 2}
+    sideTileNegative: {fileID: 11400000, guid: 4ffda5e0ce794ae4281009b004582ca0, type: 2}
+    sideCount: 1
   corridorFloorTile: {fileID: 11400000, guid: e58dac7770f68394981ba4cc466105fd, type: 2}
   corridorHalfWidth: 1
+  corridorStraightLead: 1
   targetRoomCount: 10
   roomCellStride: {x: 30, y: 30}
   seed: 31156718
@@ -374,7 +397,7 @@ GameObject:
   - component: {fileID: 1347127747}
   - component: {fileID: 1347127750}
   m_Layer: 0
-  m_Name: Room_10_Normal
+  m_Name: Room_01_Start
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -412,7 +435,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::DungeonSystem.RoomAuthoring
   targetPreset: {fileID: 0}
   saveFolderPath: Assets/Data/RoomPresets
-  roomType: 0
+  roomType: 1
   floorTilemap: {fileID: 1716399866}
   decoTilemap: {fileID: 433379389}
   doorTilemap: {fileID: 1397643526}

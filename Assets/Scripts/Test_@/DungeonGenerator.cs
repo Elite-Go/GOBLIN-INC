@@ -10,6 +10,9 @@ namespace DungeonSystem
     {
         public DoorDirection direction;
         public TileBase doorTile;
+        public TileBase sideTilePositive;
+        public TileBase sideTileNegative;
+        [Min(0)] public int sideCount;
     }
 
     public class GeneratedRoomNode
@@ -25,7 +28,6 @@ namespace DungeonSystem
         [Header("타일맵 참조")]
         public Tilemap floorTilemap;
         public Tilemap decoTilemap;
-        [Tooltip("문 타일을 별도 레이어에 찍고 싶다면 지정, 비우면 floorTilemap에 배치")]
         public Tilemap doorTilemap;
 
         [Header("방 프리셋 풀")]
@@ -35,18 +37,16 @@ namespace DungeonSystem
         public List<RoomPresetSO> treasureRoomPresets = new List<RoomPresetSO>();
         public List<RoomPresetSO> shopRoomPresets = new List<RoomPresetSO>();
 
-        [Header("방향별 문 타일 설정")]
+        [Header("방향별 문 및 양옆 타일 설정")]
         public List<DirectionalDoorTile> directionalDoorTiles = new List<DirectionalDoorTile>();
 
         [Header("통로(Corridor) 설정")]
-        [Tooltip("방과 방 사이를 연결할 바닥 타일")]
         public TileBase corridorFloorTile;
-        [Tooltip("0이면 1칸 폭, 1이면 3칸(중심 기준 +-1) 폭으로 통로를 칠함")]
         [Min(0)] public int corridorHalfWidth = 1;
+        [Min(1)] public int corridorStraightLead = 2;
 
         [Header("던전 생성 규칙")]
         [Min(3)] public int targetRoomCount = 10;
-        [Tooltip("인접 방 간 타일맵 셀 간격 (방 크기 이상으로 설정)")]
         public Vector2Int roomCellStride = new Vector2Int(20, 20);
         public int seed = 0;
         public bool randomizeSeedOnGenerate = true;
@@ -58,7 +58,7 @@ namespace DungeonSystem
         public Transform runtimeSpawnRoot;
 
         private readonly Dictionary<Vector2Int, GeneratedRoomNode> _nodes = new Dictionary<Vector2Int, GeneratedRoomNode>();
-        private readonly Dictionary<DoorDirection, TileBase> _doorTileLookup = new Dictionary<DoorDirection, TileBase>();
+        private readonly Dictionary<DoorDirection, DirectionalDoorTile> _doorTileLookup = new Dictionary<DoorDirection, DirectionalDoorTile>();
         private System.Random _rng;
 
         private void Awake()
@@ -76,9 +76,9 @@ namespace DungeonSystem
             _doorTileLookup.Clear();
             foreach (var entry in directionalDoorTiles)
             {
-                if (entry.direction != DoorDirection.None && entry.doorTile != null)
+                if (entry.direction != DoorDirection.None)
                 {
-                    _doorTileLookup[entry.direction] = entry.doorTile;
+                    _doorTileLookup[entry.direction] = entry;
                 }
             }
         }
@@ -106,7 +106,6 @@ namespace DungeonSystem
                 return;
             }
 
-            // 1. 시작 노드 생성 (0, 0)
             GeneratedRoomNode startNode = new GeneratedRoomNode
             {
                 dungeonCoord = Vector2Int.zero,
@@ -115,13 +114,8 @@ namespace DungeonSystem
             };
             _nodes[Vector2Int.zero] = startNode;
 
-            // 2. 일반 방 확장
             ExpandNormalRooms();
-
-            // 3. 특수 방(보스, 보물, 상점) 배치
             AssignSpecialRooms();
-
-            // 4. 방 타일, 문 타일, 통로 타일, 엔티티 빌드
             BuildWorldFromGraph();
 
             Debug.Log($"<color=#4CFF4C>[DungeonGenerator]</color> Seed: {seed} | 총 생성 방 수: {_nodes.Count}개");
@@ -205,7 +199,6 @@ namespace DungeonSystem
 
             candidates.Sort((a, b) => b.distanceFromStart.CompareTo(a.distanceFromStart));
 
-            // 1) 보스방
             GeneratedRoomNode bossCandidate = candidates.Find(n => n.connections.Count == 1) ?? candidates[0];
             RoomPresetSO bossPreset = PickMatchingShapePreset(bossRoomPresets, bossCandidate);
             if (bossPreset != null)
@@ -214,7 +207,6 @@ namespace DungeonSystem
                 candidates.Remove(bossCandidate);
             }
 
-            // 2) 보물방
             if (candidates.Count > 0)
             {
                 GeneratedRoomNode treasureCandidate = candidates.Find(n => n.connections.Count == 1) ?? candidates[_rng.Next(candidates.Count)];
@@ -226,7 +218,6 @@ namespace DungeonSystem
                 }
             }
 
-            // 3) 상점방
             if (candidates.Count > 0)
             {
                 GeneratedRoomNode shopCandidate = candidates[_rng.Next(candidates.Count)];
@@ -307,7 +298,7 @@ namespace DungeonSystem
         {
             Transform parent = runtimeSpawnRoot != null ? runtimeSpawnRoot : transform;
 
-            // 방 쌍 (A, B) 통로 중복 생성 방지용 집합
+            HashSet<Vector3Int> protectedCells = new HashSet<Vector3Int>();
             HashSet<(Vector2Int, Vector2Int)> carvedCorridorPairs = new HashSet<(Vector2Int, Vector2Int)>();
 
             foreach (var node in _nodes.Values)
@@ -318,11 +309,16 @@ namespace DungeonSystem
                     0
                 );
 
-                // 1. Floor / Deco 타일 배치
                 PlaceTiles(floorTilemap, node.preset.floorTiles, tileOffset);
                 PlaceTiles(decoTilemap, node.preset.decoTiles, tileOffset);
 
-                // 2. 연결된 방향 문 타일 배치 및 통로 연결
+                foreach (var t in node.preset.floorTiles)
+                    protectedCells.Add(t.position + tileOffset);
+                foreach (var t in node.preset.decoTiles)
+                    protectedCells.Add(t.position + tileOffset);
+                foreach (var d in node.preset.doors)
+                    protectedCells.Add(d.gridPosition + tileOffset);
+
                 foreach (var conn in node.connections)
                 {
                     DoorDirection dir = conn.Key;
@@ -330,23 +326,16 @@ namespace DungeonSystem
 
                     if (node.preset.TryGetDoor(dir, out DoorData doorData))
                     {
-                        TileBase doorTile = GetDoorTile(dir);
-                        if (doorTile != null)
-                        {
-                            Tilemap targetDoorMap = doorTilemap != null ? doorTilemap : floorTilemap;
-                            targetDoorMap.SetTile(doorData.gridPosition + tileOffset, doorTile);
-                        }
+                        PlaceDoorAndSideTiles(dir, doorData.gridPosition + tileOffset, protectedCells);
                     }
 
-                    // 양방향 연결 (A->B, B->A) 중 한 번만 통로를 생성하도록 정규화 키 사용
                     var pairKey = MakeUndirectedPairKey(node.dungeonCoord, neighborNode.dungeonCoord);
                     if (carvedCorridorPairs.Add(pairKey))
                     {
-                        CarveCorridor(node, dir, neighborNode);
+                        CarveCorridor(node, dir, neighborNode, protectedCells);
                     }
                 }
 
-                // 3. 스폰 포인트 엔티티 배치 (시작방 제외)
                 if (node.dungeonCoord != Vector2Int.zero)
                 {
                     Vector3 roomOriginWorld = floorTilemap != null
@@ -369,7 +358,43 @@ namespace DungeonSystem
             }
         }
 
-        private void CarveCorridor(GeneratedRoomNode fromNode, DoorDirection dir, GeneratedRoomNode toNode)
+        private void PlaceDoorAndSideTiles(DoorDirection dir, Vector3Int doorPos, HashSet<Vector3Int> protectedCells)
+        {
+            if (!_doorTileLookup.TryGetValue(dir, out DirectionalDoorTile entry)) return;
+
+            Tilemap targetDoorMap = doorTilemap != null ? doorTilemap : floorTilemap;
+            if (entry.doorTile != null && targetDoorMap != null)
+            {
+                targetDoorMap.SetTile(doorPos, entry.doorTile);
+                protectedCells.Add(doorPos);
+            }
+
+            if (entry.sideCount > 0 && doorTilemap != null)
+            {
+                Vector3Int sideAxis = (dir == DoorDirection.Up || dir == DoorDirection.Down)
+                    ? Vector3Int.right
+                    : Vector3Int.up;
+
+                for (int i = 1; i <= entry.sideCount; i++)
+                {
+                    if (entry.sideTilePositive != null)
+                    {
+                        Vector3Int posA = doorPos + sideAxis * i;
+                        doorTilemap.SetTile(posA, entry.sideTilePositive);
+                        protectedCells.Add(posA);
+                    }
+
+                    if (entry.sideTileNegative != null)
+                    {
+                        Vector3Int posB = doorPos - sideAxis * i;
+                        doorTilemap.SetTile(posB, entry.sideTileNegative);
+                        protectedCells.Add(posB);
+                    }
+                }
+            }
+        }
+
+        private void CarveCorridor(GeneratedRoomNode fromNode, DoorDirection dir, GeneratedRoomNode toNode, HashSet<Vector3Int> protectedCells)
         {
             if (floorTilemap == null || corridorFloorTile == null) return;
             if (!fromNode.preset.TryGetDoor(dir, out DoorData startDoor)) return;
@@ -392,34 +417,61 @@ namespace DungeonSystem
             Vector3Int startPos = fromRoomOffset + startDoor.gridPosition + stepDir;
             Vector3Int endPos = toRoomOffset + endDoor.gridPosition - stepDir;
 
-            int xDir = Math.Sign(endPos.x - startPos.x);
-            for (int x = startPos.x; x != endPos.x + xDir; x += xDir)
-            {
-                PaintCorridorBrush(new Vector3Int(x, startPos.y, 0));
-                if (xDir == 0) break;
-            }
+            Vector3Int leadPoint = startPos + stepDir * corridorStraightLead;
+            Vector3Int endLeadPoint = endPos - stepDir * corridorStraightLead;
 
-            int yDir = Math.Sign(endPos.y - startPos.y);
-            for (int y = startPos.y; y != endPos.y + yDir; y += yDir)
+            if (dir == DoorDirection.Up || dir == DoorDirection.Down)
             {
-                PaintCorridorBrush(new Vector3Int(endPos.x, y, 0));
-                if (yDir == 0) break;
+                int midY = Mathf.RoundToInt((leadPoint.y + endLeadPoint.y) * 0.5f);
+                Vector3Int midPoint = new Vector3Int(leadPoint.x, midY, 0);
+                Vector3Int bendCorner = new Vector3Int(endLeadPoint.x, midY, 0);
+
+                PaintLine(startPos, midPoint, protectedCells);
+                PaintLine(midPoint, bendCorner, protectedCells);
+                PaintLine(bendCorner, endLeadPoint, protectedCells);
+                PaintLine(endLeadPoint, endPos, protectedCells);
+            }
+            else
+            {
+                int midX = Mathf.RoundToInt((leadPoint.x + endLeadPoint.x) * 0.5f);
+                Vector3Int midPoint = new Vector3Int(midX, leadPoint.y, 0);
+                Vector3Int bendCorner = new Vector3Int(midX, endLeadPoint.y, 0);
+
+                PaintLine(startPos, midPoint, protectedCells);
+                PaintLine(midPoint, bendCorner, protectedCells);
+                PaintLine(bendCorner, endLeadPoint, protectedCells);
+                PaintLine(endLeadPoint, endPos, protectedCells);
             }
         }
 
-        private void PaintCorridorBrush(Vector3Int center)
+        private void PaintLine(Vector3Int from, Vector3Int to, HashSet<Vector3Int> protectedCells)
         {
-            HashSet<Vector3Int> paintedPositions = new HashSet<Vector3Int>();
+            int xDir = Math.Sign(to.x - from.x);
+            for (int x = from.x; ; x += xDir)
+            {
+                PaintCorridorBrush(new Vector3Int(x, from.y, 0), protectedCells);
+                if (x == to.x || xDir == 0) break;
+            }
 
+            int yDir = Math.Sign(to.y - from.y);
+            for (int y = from.y; ; y += yDir)
+            {
+                PaintCorridorBrush(new Vector3Int(to.x, y, 0), protectedCells);
+                if (y == to.y || yDir == 0) break;
+            }
+        }
+
+        private void PaintCorridorBrush(Vector3Int center, HashSet<Vector3Int> protectedCells)
+        {
             for (int dx = -corridorHalfWidth; dx <= corridorHalfWidth; dx++)
             {
                 for (int dy = -corridorHalfWidth; dy <= corridorHalfWidth; dy++)
                 {
                     Vector3Int pos = new Vector3Int(center.x + dx, center.y + dy, 0);
-                    if (paintedPositions.Add(pos))
-                    {
-                        floorTilemap.SetTile(pos, corridorFloorTile);
-                    }
+                    if (protectedCells != null && protectedCells.Contains(pos))
+                        continue;
+
+                    floorTilemap.SetTile(pos, corridorFloorTile);
                 }
             }
         }
@@ -445,11 +497,6 @@ namespace DungeonSystem
             }
 
             targetMap.SetTiles(positions, tiles);
-        }
-
-        private TileBase GetDoorTile(DoorDirection dir)
-        {
-            return _doorTileLookup.TryGetValue(dir, out TileBase tile) ? tile : null;
         }
 
         private RoomPresetSO PickRandomPreset(List<RoomPresetSO> primary, List<RoomPresetSO> fallback)
@@ -519,4 +566,4 @@ namespace DungeonSystem
             }
         }
     }
-} 
+}
